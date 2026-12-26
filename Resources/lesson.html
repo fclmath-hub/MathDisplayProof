@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#253349;background:#f9faf9;font-family:-apple-system,"PingFang SC",sans-serif}main{height:100dvh;padding:clamp(16px,3vw,56px);display:grid;grid-template-columns:1.1fr 1fr;gap:3vw;align-items:center}h1{font-size:clamp(22px,3vw,52px);margin:0 0 1em;color:#183b56}p{font-size:clamp(20px,2.7vw,46px);line-height:1.7;margin:.7em 0}svg{width:100%;max-height:85vh;background:white;border:1px solid #d9e2e7;border-radius:12px}small{font-size:clamp(14px,1.5vw,22px);color:#536b7b}math{font-size:1em} @media(max-width:650px){main{grid-template-columns:1fr;gap:0}svg{max-height:44vh}}
+</style></head><body><main><section id="problem"></section><svg viewBox="0 0 400 300" role="img" aria-label="动态函数图像"><g id="grid"></g><path d="M20 200H380 M160 20V280" stroke="#728798" fill="none" stroke-width="1.5"/><text x="370" y="191" fill="#536b7b">x</text><text x="170" y="24" fill="#536b7b">y</text><text x="144" y="216" fill="#536b7b">O</text><path id="curve" fill="none" stroke="#1976a5" stroke-width="3" stroke-linecap="round"/><circle id="point" r="4.5" fill="#e06a36"/></svg></main>
+<script>
+const grid=document.querySelector('#grid');let lines='';for(let i=40;i<400;i+=40)lines+='<path d="M'+i+' 20V280" stroke="#e4eaed"/>';for(let i=40;i<300;i+=40)lines+='<path d="M20 '+i+'H380" stroke="#e4eaed"/>';grid.innerHTML=lines;
+let lastPage=0;
+window.renderLesson=function(page,a){
+  a=Math.max(.2,Math.min(2,Number(a)||1));
+  const one=page===1, f=x=>one?a*x*x-2*x+3:(x-1)*(a*x-3);
+  if(lastPage!==page){
+    lastPage=page;
+    document.querySelector('#problem').innerHTML=one?'<h1>第 1 题 · 对数函数定义域</h1><p>已知 <math><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><msub><mi>log</mi><mn>2</mn></msub><mo>(</mo><mi>a</mi><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>3</mn><mo>)</mo></math>，求其定义域为全体实数时参数 a 的范围。</p><small>观察真数对应抛物线与 x 轴的位置关系。</small>':'<h1>第 2 题 · 二次不等式</h1><p>已知 <math><mi>a</mi><mo>></mo><mn>0</mn></math>，求 <math><mo>(</mo><mi>x</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>a</mi><mi>x</mi><mo>−</mo><mn>3</mn><mo>)</mo><mo>></mo><mn>0</mn></math> 的解集。</p><small>观察两个根的相对位置。</small>';
+  }
+  let d='',prev=false;for(let i=0;i<=360;i++){let sx=i+20,x=(sx-160)/42,sy=200-40*f(x),ok=Number.isFinite(sy)&&sy>=20&&sy<=280;if(ok)d+=(prev?'L':'M')+sx+' '+sy.toFixed(2)+' ';prev=ok;}document.querySelector('#curve').setAttribute('d',d);
+  let x=one?1/a:1,y=f(x),p=document.querySelector('#point');p.setAttribute('cx',160+42*x);p.setAttribute('cy',200-40*y);p.style.display=(160+42*x<=380&&200-40*y>=20&&200-40*y<=280)?'':'none';
+};renderLesson(1,1);
+</script></body></html>

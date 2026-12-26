@@ -1,0 +1,42 @@
+name: Build unsigned iPad IPA
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Build for physical iPad
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          flags=""
+          if [[ "${sdk%%.*}" -ge 27 ]]; then flags="HAS_IOS27_SDK"; fi
+          xcodebuild -project MathDisplayProof.xcodeproj -scheme MathDisplayProof \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="$flags" build 2>&1 | tee xcodebuild.log
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/MathDisplayProof.app Payload/
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' Payload/MathDisplayProof.app/Info.plist
+          file Payload/MathDisplayProof.app/MathDisplayProof | grep -q "arm64"
+          test -f Payload/MathDisplayProof.app/lesson.html
+          zip -qr MathDisplayProof-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MathDisplayProof-unsigned
+          path: MathDisplayProof-unsigned.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MathDisplayProof-build-log
+          path: xcodebuild.log
+          if-no-files-found: ignore
