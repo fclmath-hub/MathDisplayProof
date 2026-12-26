@@ -1,0 +1,38 @@
+workflows:
+  ipad-unsigned-ipa:
+    name: Build unsigned iPad IPA (Free M2)
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      xcode: "26.6"
+    scripts:
+      - name: Install XcodeGen and generate project
+        script: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Build physical arm64 unsigned IPA
+        script: |
+          set -euo pipefail
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          flags=""
+          if [[ "${sdk%%.*}" -ge 27 ]]; then flags="HAS_IOS27_SDK"; fi
+          xcodebuild -project MathDisplayProof.xcodeproj -scheme MathDisplayProof \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="$flags" build 2>&1 | tee xcodebuild.log
+          rm -rf Payload MathDisplayProof-unsigned.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/MathDisplayProof.app Payload/
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' Payload/MathDisplayProof.app/Info.plist
+          file Payload/MathDisplayProof.app/MathDisplayProof | grep -q "arm64"
+          test -f Payload/MathDisplayProof.app/lesson.html
+          zip -qr MathDisplayProof-unsigned.ipa Payload
+          ls -lh MathDisplayProof-unsigned.ipa xcodebuild.log
+    artifacts:
+      - MathDisplayProof-unsigned.ipa
+      - xcodebuild.log
