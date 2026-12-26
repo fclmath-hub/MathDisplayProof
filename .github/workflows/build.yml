@@ -1,9 +1,19 @@
 name: Build unsigned iPad IPA
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Free macOS runner label
+        required: false
+        default: macos-15
+        type: choice
+        options:
+          - macos-15
+          - macos-26
+          - macos-15-intel
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     steps:
       - uses: actions/checkout@v4
       - name: Generate project
